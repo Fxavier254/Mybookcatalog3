@@ -31,6 +31,17 @@ android {
     }
 }
 
+tasks.register("fixResourceNames") {
+    doLast {
+        for (i in 1..8) {
+            val f = file("src/main/res/drawable/$i.png")
+            if (f.exists()) {
+                f.renameTo(file("src/main/res/drawable/cat_$i.png"))
+            }
+        }
+    }
+}
+
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

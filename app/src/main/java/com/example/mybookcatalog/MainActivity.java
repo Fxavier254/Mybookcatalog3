@@ -11,9 +11,13 @@ import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
@@ -32,11 +36,42 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        bookList = getBookData();
+        View mainView = findViewById(R.id.main);
+        View scrollView = findViewById(R.id.nestedScrollView);
+        BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
 
+        if (mainView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(mainView, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+                return insets;
+            });
+        }
+
+        if (bottomNav != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(bottomNav, (v, insets) -> {
+                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), systemBars.bottom);
+                
+                if (scrollView != null) {
+                    // Update scroll view padding to account for both bottom nav and system bar
+                    int basePadding = (int) (80 * getResources().getDisplayMetrics().density);
+                    scrollView.setPadding(
+                        scrollView.getPaddingLeft(),
+                        scrollView.getPaddingTop(),
+                        scrollView.getPaddingRight(),
+                        basePadding + systemBars.bottom
+                    );
+                }
+                return insets;
+            });
+        }
+
+        bookList = getBookData();
         setupSlideshow();
 
         ImageView welcomeImg = findViewById(R.id.welcomeImage);
@@ -53,28 +88,27 @@ public class MainActivity extends AppCompatActivity {
             });
         }
         
+        setupClickListeners();
+        setupFeaturedBooks();
+        setupCategories();
+        setupRecommendedBooks();
+        setupBottomNavigation();
+    }
+
+    private void setupClickListeners() {
         TextView tvViewAllFeatured = findViewById(R.id.tvViewAllFeatured);
         if (tvViewAllFeatured != null) {
-            tvViewAllFeatured.setOnClickListener(v -> {
-                Intent intent = new Intent(MainActivity.this, CategoryActivity.class);
-                startActivity(intent);
-            });
+            tvViewAllFeatured.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, CategoryActivity.class)));
         }
 
         TextView tvSeeAllContinue = findViewById(R.id.tvSeeAllContinue);
         if (tvSeeAllContinue != null) {
-            tvSeeAllContinue.setOnClickListener(v -> {
-                Intent intent = new Intent(MainActivity.this, CategoryActivity.class);
-                startActivity(intent);
-            });
+            tvSeeAllContinue.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, CategoryActivity.class)));
         }
 
         TextView tvViewAllRecommended = findViewById(R.id.tvViewAllRecommended);
         if (tvViewAllRecommended != null) {
-            tvViewAllRecommended.setOnClickListener(v -> {
-                Intent intent = new Intent(MainActivity.this, CategoryActivity.class);
-                startActivity(intent);
-            });
+            tvViewAllRecommended.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, CategoryActivity.class)));
         }
 
         MaterialButton btnContinueReading = findViewById(R.id.btnContinueReading);
@@ -90,11 +124,6 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
-
-        setupFeaturedBooks();
-        setupCategories();
-        setupRecommendedBooks();
-        setupBottomNavigation();
     }
 
     private void setupSlideshow() {
@@ -197,13 +226,11 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView rvFeatured = findViewById(R.id.rvFeatured);
         if (rvFeatured != null) {
             rvFeatured.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-            
             List<Book> featuredList = new ArrayList<>();
             int limit = Math.min(bookList.size(), 4);
             for (int i = 0; i < limit; i++) {
                 featuredList.add(bookList.get(i));
             }
-
             BookHorizontalAdapter adapter = new BookHorizontalAdapter(this, featuredList, true, book -> {
                 Intent intent = new Intent(MainActivity.this, BookDetailActivity.class);
                 intent.putExtra("book", book);
@@ -217,7 +244,7 @@ public class MainActivity extends AppCompatActivity {
         GridLayout gridCategories = findViewById(R.id.gridCategories);
         if (gridCategories != null) {
             String[] labels = {"Fiction", "Science", "Programming", "History", "Business", "Technology", "Romance", "Education"};
-            int[] icons = {R.drawable.pic1, R.drawable.pic2, R.drawable.pic3, R.drawable.pic4, R.drawable.pic5, R.drawable.pic6, R.drawable.pic7, R.drawable.pic8};
+            int[] fallbackIcons = {R.drawable.pic1, R.drawable.pic2, R.drawable.pic3, R.drawable.pic4, R.drawable.pic5, R.drawable.pic6, R.drawable.pic7, R.drawable.pic8};
 
             LayoutInflater inflater = LayoutInflater.from(this);
             gridCategories.removeAllViews();
@@ -225,9 +252,15 @@ public class MainActivity extends AppCompatActivity {
                 View categoryView = inflater.inflate(R.layout.item_category, gridCategories, false);
                 TextView label = categoryView.findViewById(R.id.categoryLabel);
                 ImageView icon = categoryView.findViewById(R.id.categoryIcon);
-                
                 label.setText(labels[i]);
-                icon.setImageResource(icons[i]); 
+                
+                String resName = "cat_" + (i + 1);
+                int resId = getResources().getIdentifier(resName, "drawable", getPackageName());
+                if (resId != 0) {
+                    icon.setImageResource(resId);
+                } else {
+                    icon.setImageResource(fallbackIcons[i]);
+                }
                 
                 GridLayout.LayoutParams params = new GridLayout.LayoutParams();
                 params.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
@@ -243,7 +276,6 @@ public class MainActivity extends AppCompatActivity {
                     intent.putExtra("category", categoryName);
                     startActivity(intent);
                 });
-                
                 gridCategories.addView(categoryView);
             }
         }
@@ -253,7 +285,6 @@ public class MainActivity extends AppCompatActivity {
         RecyclerView rvRecommended = findViewById(R.id.rvRecommended);
         if (rvRecommended != null) {
             rvRecommended.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-            
             List<Book> recommendedList = new ArrayList<>();
             if (bookList.size() > 4) {
                 for (int i = 4; i < bookList.size(); i++) {
@@ -262,7 +293,6 @@ public class MainActivity extends AppCompatActivity {
             } else if (bookList.size() > 0) {
                 recommendedList.addAll(bookList);
             }
-
             BookHorizontalAdapter adapter = new BookHorizontalAdapter(this, recommendedList, false, book -> {
                 Intent intent = new Intent(MainActivity.this, BookDetailActivity.class);
                 intent.putExtra("book", book);
