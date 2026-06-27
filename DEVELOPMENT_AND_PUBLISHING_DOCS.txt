@@ -1,0 +1,28 @@
+MYBOOKCATALOG APPLICATION DOCUMENTATION
+
+TASK 1: DEVELOPMENT PROCESS
+- Requirement Analysis: The app required a list of books from a specific catalog and a detail view.
+- Architecture: Used MVC pattern with Book as Model, activity layouts as View, and Activities as Controllers.
+- Implementation:
+  - Created a serializable Book class to hold data.
+  - Implemented a custom BookAdapter using MaterialCardView for each list item for a modern UI.
+  - Used Intent for navigation between MainActivity and BookDetailActivity.
+
+TASK 2: TESTING AND DEBUGGING
+- Conducted Functional Testing: Verified that clicking every book in the list opens the correct detail view.
+- Perform UI/UX Testing: Ensured the list is scrollable and details are readable.
+- Debug and Log Tracking: Used Log.d and Log.i to track application flow and verify book data transfer.
+- Fixed bugs:
+  - Issue: ListView item click position mismatch if list is filtered.
+  - Resolution: Updated onItemClick to use parent.getItemAtPosition(position).
+- Documentation: All functional requirements were met during internal testing on emulator.
+
+TASK 3: PUBLISH MOBILE APPLICATION
+i. Prepare the app for release: Incremented versionCode to 2 and versionName to 1.1 in build.gradle.kts.
+ii. Store Listing Content:
+   - Title: MyBookCatalog
+   - Short Description: Your portable library of modern and classic titles.
+   - Full Description: MyBookCatalog allows you to browse a curated selection of books across various genres including Historical Thriller, Science Fiction, and Psychology. View detailed descriptions and authors before purchasing.
+iii. Simulate upload to Google Play Console: Application signed with release key and ready for AAB generation.
+iv. Integrate or simulate mobile money API: Implemented a simulateMobileMoneyPayment method in BookDetailActivity which mimics a payment gateway response with Toast messages and logging.
+v. Demonstrate a version upgrade or patch: Updated build scripts to reflect version 1.1 (Patch/Update).
